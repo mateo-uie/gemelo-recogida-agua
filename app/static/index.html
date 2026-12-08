@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemelo Recogida Agua · Sistema de agua pluvial</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">💧</span>
+      <div><h1>Gemelo Recogida Agua</h1><p>Edificio GRA-001 · depósito de agua pluvial</p></div>
+    </div>
+    <div class="header-stats">
+      <div><span>Nivel</span><strong id="header-level">-- %</strong></div>
+      <div><span>Modo</span><strong id="header-mode">—</strong></div>
+    </div>
+    <section class="clock-strip" aria-label="Reloj de simulación">
+      <div class="clock-solar"><small>Hora simulada · UTC</small><strong id="sim-hour">--:--</strong> <span id="solar-phase">—</span></div>
+      <div class="clock-event"><small>Próximo evento</small><strong id="next-event">Sincronizando…</strong></div>
+      <div class="clock-time"><small>Tiempo restante</small><strong id="countdown" role="timer" aria-label="Tiempo restante en horas, minutos y segundos">--:--:--</strong></div>
+      <label class="clock-rate"><small>Velocidad</small><select id="speed" disabled><option value="100">×100</option><option value="300" selected>×300</option><option value="600">×600</option><option value="1200">×1200</option></select></label>
+      <small id="speed-error" role="status"></small>
+    </section>
+    <div class="toolbar">
+      <button class="tool-btn" id="reset-view" type="button">Vista inicial</button>
+      <button class="tool-btn" id="toggle-spin" type="button">Giro automático</button>
+      <div id="connection" class="status-pill"><i></i> Esperando datos</div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="viewport-panel" aria-label="Maqueta digital interactiva">
+      <div id="viewer3d" aria-label="Maqueta 3D del edificio y sistema de recogida"></div>
+      <div class="viewer-title">
+        <span class="section-kicker">MAQUETA DIGITAL · GLTF 2.0</span>
+        <h2>Recogida pluvial del edificio</h2>
+        <p>Arrastra para girar · rueda para acercar</p>
+      </div>
+      <div id="model-status" class="model-status">Cargando modelo</div>
+
+      <div class="asset-label label-building"><b>BLD-001</b><span>Edificio y cubierta</span></div>
+      <div class="asset-label label-tank"><b>TK-001</b><span>Depósito · <em id="scene-level">-- L</em></span></div>
+      <div class="asset-label label-pump"><b>PU-001</b><span>Bomba · <em id="scene-pump">--</em></span></div>
+      <div class="asset-label label-mains"><b>MAINS-001</b><span>Respaldo de red</span></div>
+
+      <div class="viewport-kpis">
+        <article><span>Entrada pluvial</span><strong id="inflow">--</strong><small>L/min</small></article>
+        <article><span>Salida depósito</span><strong id="rainwater-outflow">--</strong><small>L/min</small></article>
+        <article class="mains-kpi"><span>Aporte de red</span><strong id="mains-flow">--</strong><small>L/min</small></article>
+        <article><span>Lluvia</span><strong id="rainfall">--</strong><small>mm / 5 min</small></article>
+        <article><span>Calidad</span><strong id="quality">--</strong><small>Q / K</small></article>
+      </div>
+
+      <div class="decision-hud">
+        <div class="decision-icon">◎</div>
+        <div class="decision-copy"><span id="decision-label">DECISIÓN ACTUAL DEL GEMELO</span><h3 id="action">Esperando datos</h3><p id="reason">El simulador todavía no ha enviado telemetría.</p></div>
+        <div class="decision-metrics"><span>Riego recomendado <b id="irrigation">—</b></span><span>Desde depósito <b id="rainwater-planned">—</b></span><span>Desde red <b id="mains-planned">—</b></span><span>Riesgo desbordamiento <b id="overflow">—</b></span></div>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <nav class="tabs" aria-label="Paneles del gemelo">
+        <button class="tab active" data-pane="overview-pane">Estado</button>
+        <button class="tab" data-pane="history-pane">Histórico</button>
+        <button class="tab" data-pane="model-pane">Sistema</button>
+      </nav>
+
+      <div class="pane active" id="overview-pane">
+        <section class="panel-section level-section">
+          <div class="section-head"><div><span class="section-kicker">TK-001 · TANK.LEVEL</span><h2>Depósito principal</h2></div><span id="updated" class="timestamp">Sin datos</span></div>
+          <div class="level-layout">
+            <div class="tank-compact"><div id="water" class="water"></div><span id="tank-percent">0 %</span></div>
+            <div class="level-reading"><strong id="level">-- L</strong><small>de 5.000 litros</small><div class="level-track"><i id="level-track-fill"></i></div><p><span class="dot ok"></span> Reserva operativa: 15 %</p></div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-head"><div><span class="section-kicker">CONTROL</span><h2>Actuación</h2></div><strong id="pump" class="pump-state">--</strong></div>
+          <fieldset class="mode-picker"><legend>Modo de control</legend>
+            <label><input type="radio" name="mode" value="supervised"> Supervisado<small>Solo recomienda</small></label>
+            <label><input type="radio" name="mode" value="automatic"> Automático<small>Ejecuta lo recomendado</small></label>
+          </fieldset>
+          <div id="manual-control" class="manual-control" hidden>
+            <label for="manual-volume">Volumen de riego manual</label>
+            <div><select id="manual-volume"><option value="100">100 L</option><option value="180" selected>180 L</option><option value="300">300 L</option><option value="500">500 L</option></select><button id="manual-irrigation" type="button">Regar ahora</button></div>
+            <small>Acción directa del usuario. No modifica la recomendación del gemelo.</small>
+          </div>
+          <dl class="control-readings"><dt>Demanda detectada</dt><dd id="demand">—</dd><dt>Caudal desde depósito</dt><dd id="rainwater-current">—</dd><dt>Caudal desde red</dt><dd id="mains-current">—</dd><dt>Orden de esta decisión</dt><dd id="execution">—</dd></dl>
+          <p id="last-demand" class="panel-text"></p><p id="last-order" class="panel-text"></p>
+          <span id="command-result" class="command-result" role="status"></span>
+          <div class="scenario-control">
+            <span class="section-kicker">ESCENARIOS DE DEMOSTRACIÓN</span>
+            <p>Escenario activo: <strong id="scenario-active">—</strong></p>
+            <div class="scenario-grid">
+              <button type="button" data-scenario="rain">Lluvia<small>Simular precipitación</small></button>
+              <button type="button" data-scenario="storm">Tormenta<small>Intensificar la lluvia</small></button>
+              <button type="button" data-scenario="dry">Periodo seco<small>Suprimir la lluvia</small></button>
+              <button type="button" data-scenario="demand">Demanda<small>Simular necesidad de riego</small></button>
+            </div>
+            <button type="button" class="normal-scenario" data-scenario="normal">Cancelar escenario y continuar simulación normal</button>
+            <span id="scenario-result" class="command-result"></span>
+          </div>
+        </section>
+
+        <section class="panel-section compact-grid">
+          <div><span>Muestras</span><strong id="samples">0</strong></div>
+          <div><span>Estado del modelo</span><strong>Validado</strong></div>
+          <div><span>MAE</span><strong>2,257 L</strong></div>
+          <div><span>Horizonte</span><strong>120 min</strong></div>
+        </section>
+      </div>
+
+      <div class="pane" id="history-pane">
+        <section class="panel-section chart-card">
+          <div class="section-head"><div><span class="section-kicker">SERIE TEMPORAL</span><h2>Nivel medido y previsto</h2></div></div>
+          <div class="legend"><span class="actual-dot"></span>Medido <span class="forecast-dot"></span>Previsto</div>
+          <svg id="chart" viewBox="0 0 900 300" role="img" aria-label="Evolución del nivel del depósito">
+            <g class="grid-lines"><line x1="55" y1="20" x2="55" y2="260"></line><line x1="55" y1="260" x2="880" y2="260"></line><line x1="55" y1="140" x2="880" y2="140"></line><line x1="55" y1="20" x2="880" y2="20"></line></g>
+            <polyline id="history-line" class="history-line" points=""></polyline>
+            <polyline id="prediction-line" class="prediction-line" points=""></polyline>
+            <text x="4" y="25">5000 L</text><text x="16" y="145">2500 L</text><text x="30" y="264">0 L</text>
+          </svg>
+        </section>
+        <section class="panel-section"><span class="section-kicker">INTERPRETACIÓN</span><p class="panel-text">La línea continua representa las medidas almacenadas. La línea discontinua muestra el horizonte calculado con la previsión de lluvia y el balance de agua.</p></section>
+      </div>
+
+      <div class="pane" id="model-pane">
+        <section class="panel-section"><span class="section-kicker">ACTIVO DIGITAL</span><h2>Jerarquía de componentes</h2><div class="asset-tree"><div><b>GRA-001</b> Sistema</div><div class="branch"><b>BLD-001</b> Edificio</div><div class="leaf">RF-001 Cubierta · WEATHER.rainfall</div><div class="leaf">FS-001 Caudal · TANK.inflow</div><div class="branch"><b>TK-001</b> Depósito</div><div class="leaf">LS-001 Nivel · TANK.level</div><div class="branch"><b>IR-001</b> Riego</div><div class="leaf">PU-001 Bomba · PUMP.status.on</div><div class="leaf">MAINS-001 Respaldo · MAINS.flow</div></div></section>
+        <section class="panel-section"><span class="section-kicker">MODELOS</span><div class="model-row"><i>01</i><div><b>MOD-001 · Balance de agua</b><span>Físico · η = 0,6836 · validado</span></div><em>OK</em></div><div class="model-row"><i>02</i><div><b>MOD-002 · Decisión</b><span>Reglas explicables · cada muestra</span></div><em>OK</em></div></section>
+        <section class="panel-section"><span class="section-kicker">TAGS ACTIVOS</span><div class="tag-list"><span>TANK.level</span><span>TANK.inflow</span><span>TANK.outflow</span><span>MAINS.flow</span><span>PUMP.status.on</span><span>WEATHER.rainfall</span></div></section>
+      </div>
+    </aside>
+  </main>
+</div>
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.js"}}</script>
+<script src="/app.js?v=2"></script>
+<script type="module" src="/static/viewer.js?v=2"></script>
+</body>
+</html>

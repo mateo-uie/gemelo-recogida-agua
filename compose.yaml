@@ -1,0 +1,25 @@
+services:
+  app:
+    build: ./app
+    environment:
+      DATABASE_PATH: /data/twin.db
+      SIMULATOR_URL: http://simulator:8001
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-gemelo-recogida-agua-local-key}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - twin-data:/data
+    restart: unless-stopped
+
+  simulator:
+    build: ./simulator
+    environment:
+      APP_URL: http://app:8000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-gemelo-recogida-agua-local-key}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  twin-data:

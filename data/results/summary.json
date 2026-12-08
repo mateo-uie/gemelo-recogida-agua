@@ -1,0 +1,30 @@
+{
+  "validation": {
+    "true_collection_efficiency": 0.68,
+    "estimated_collection_efficiency": 0.6836,
+    "calibration_points": 47,
+    "validation_points": 288,
+    "validation_mae_l": 2.257,
+    "validation_rmse_l": 2.941,
+    "predictions_within_10_percent": 100.0
+  },
+  "strategy_comparison": {
+    "days": 90,
+    "baseline": {
+      "mains_water_l": 3564.78,
+      "overflow_l": 2578.95,
+      "collected_water_used_l": 36935.22,
+      "possible_collection_l": 37412.95,
+      "overflow_percent": 6.89
+    },
+    "twin": {
+      "mains_water_l": 2719.0,
+      "overflow_l": 1431.83,
+      "collected_water_used_l": 37781.0,
+      "possible_collection_l": 37412.95,
+      "overflow_percent": 3.83
+    },
+    "mains_reduction_percent": 23.73,
+    "overflow_reduction_percent": 44.48
+  }
+}
