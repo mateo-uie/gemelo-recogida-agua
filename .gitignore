@@ -4,6 +4,6 @@ __pycache__/
 .venv/
 *.db
 *.pdf
-docs/
+docs/*
 !docs/modelo_3d.png
 AGENTS.md
